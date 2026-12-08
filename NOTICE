@@ -1,0 +1,11 @@
+SHEAR: Shaping Contact-Rich Assembly Policies with 1-DOF Compressive Force
+Feedback at Demonstration Time
+Copyright 2026 Junsheng Ding
+
+This product includes software developed by Scott Bezek and the splitflap
+contributors (https://github.com/scottbez1/smartknob), licensed under the
+Apache License, Version 2.0.
+
+The CRTP Task base class in firmware/src/task.h is adapted and simplified from
+that project. All other code (motor control, force rendering, UDP
+communication, ROS 2 teleoperation) is original to this work.
