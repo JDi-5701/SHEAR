@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHEAR interactive demo</title>
+<style>
+  html, body { margin:0; height:100%; background:#1d2c3b; overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif; }
+  #app { position:absolute; inset:0; }
+  #app canvas { display:block; }
+  .tag { font-size:14px; font-weight:700; padding:6px 10px; border:2.5px solid; border-radius:3px; white-space:nowrap;
+         color:#1a1a1a; line-height:1.25; text-align:center; pointer-events:none; }
+  .tag .f { font-family:"Latin Modern Math","STIX Two Math","Cambria Math","Times New Roman",serif; font-weight:400; font-size:16px; }
+  .y { border-color:#d49a00; background:rgba(255,236,200,.92); }
+  .b { border-color:#5b84c4; background:rgba(220,232,250,.92); }
+  .r { border-color:#c0504d; background:rgba(248,214,214,.92); }
+  .o { border-color:#5b84c4; background:rgba(255,214,170,.94); }
+  body.embed #ui { top:58px; }
+  #ui { position:absolute; top:14px; right:14px; display:flex; flex-direction:column; gap:10px; z-index:5; }
+  #ui button { font-family:inherit; font-size:18px; font-weight:700; line-height:1; padding:14px 22px; min-width:250px; border-radius:6px; border:1px solid #ffffff55;
+    background:rgba(20,32,45,.82); color:#fff; cursor:pointer; text-align:left; }
+  #ui button:hover { background:rgba(45,70,95,.9); }
+  #pad { position:absolute; right:14px; bottom:14px; z-index:5; display:flex; align-items:center; gap:14px;
+    background:rgba(20,32,45,.78); padding:12px 14px; border-radius:10px; color:#e8eef5; }
+  #keys { display:grid; grid-template-columns:repeat(3,54px); grid-template-rows:repeat(2,54px); gap:6px; }
+  .key { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px; cursor:pointer; user-select:none;
+    background:linear-gradient(#f4f5f7,#d3d7dd); color:#1a1a1a; box-shadow:0 4px 0 #8a929c, 0 5px 6px rgba(0,0,0,.35);
+    font-size:20px; font-weight:800; line-height:1; transition:transform .05s, box-shadow .05s; touch-action:none; }
+  .key small { font-size:11px; font-weight:700; color:#8a5a00; margin-top:4px; }
+  .key.on { transform:translateY(3px); box-shadow:0 1px 0 #8a929c; background:linear-gradient(#ffe7a6,#f2c14e); }
+  #kW { grid-column:2; grid-row:1; } #kA { grid-column:1; grid-row:2; } #kS { grid-column:2; grid-row:2; } #kD { grid-column:3; grid-row:2; }
+  #axes { width:120px; height:120px; }
+  #hud { cursor:ns-resize; user-select:none; touch-action:none; }
+  #hud { position:absolute; left:14px; top:50%; transform:translateY(-50%); z-index:5; width:64px; text-align:center;
+    background:rgba(20,32,45,.8); color:#fff; border-radius:8px; padding:10px 0; font-size:13px; font-weight:700; }
+  #kbar { position:relative; width:18px; margin:8px auto; border-radius:9px;
+    background:linear-gradient(0deg,#7b8794 0 49%,#4f7fc8 49% 96%,#c0392b 96%); }
+  #kbar-m { position:absolute; left:-8px; width:34px; height:5px; margin-top:-2.5px; background:#fff; border-radius:3px; box-shadow:0 0 3px #000; }
+  #kfb { position:absolute; left:40px; top:4px; width:6px; height:0; background:#e0453a; border-radius:3px; opacity:0; transition:opacity .15s; }
+  #kfb::after { content:''; position:absolute; left:-6px; bottom:-10px; border:9px solid transparent; border-top:11px solid #e0453a; border-bottom:0; }
+  #read { font-size:12px; font-weight:500; line-height:1.4; }
+  #win { position:absolute; top:22%; left:50%; transform:translateX(-50%) scale(.8); opacity:0; transition:.25s; z-index:6; pointer-events:none;
+    background:#2e7d32; color:#fff; font-size:26px; font-weight:800; padding:12px 26px; border-radius:10px; }
+  #win.on { opacity:1; transform:translateX(-50%) scale(1); } #win small { font-weight:500; font-size:16px; margin-left:8px; }
+  /* fixed 960 x 600 stage, scaled uniformly to the window: everyone sees the same layout */
+  #stage { position:absolute; left:50%; top:50%; width:960px; height:600px; transform-origin:50% 50%; overflow:hidden; }
+  #pad { padding:8px 10px; } #keys { grid-template-columns:repeat(3,48px); grid-template-rows:repeat(2,44px); }
+  .key { font-size:16px; } .key small { font-size:9.5px; } #axes { width:90px; height:90px; }
+  #ui button { font-size:15px; padding:11px 16px; min-width:200px; }
+  #kbar { height:240px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="loading">Loading SHEAR demo…</div>
+<div id="stage">
+<div id="app"></div>
+<div id="ui"><button id="b-reset">↺ Reset · aligned above hole</button><button id="b-rand">⚄ Random pose</button></div>
+<div id="pad"><div id="keys"><div class="key" id="kW" data-k="KeyW">W<small>▲ up</small></div><div class="key" id="kA" data-k="KeyA">A<small>◀ left</small></div>
+<div class="key" id="kS" data-k="KeyS">S<small>▼ down</small></div><div class="key" id="kD" data-k="KeyD">D<small>right ▶</small></div></div>
+<svg id="axes" viewBox="0 0 120 120"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd166"/></marker></defs>
+<line x1="60" y1="96" x2="60" y2="24" stroke="#ffd166" stroke-width="3.5" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<line x1="24" y1="60" x2="96" y2="60" stroke="#ffd166" stroke-width="3.5" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<g fill="#fff" font-size="13" font-weight="800" text-anchor="middle"><text x="60" y="14">z · W</text><text x="60" y="116">S</text>
+<text x="110" y="65">D</text><text x="10" y="65">A</text><text x="86" y="50" font-size="12" fill="#ffd166">y</text></g></svg></div>
+<div id="hud" title="drag to turn the knob">Knob<div style="font-size:11px;font-weight:500;opacity:.75">↕ drag</div><div id="kbar"><div id="kbar-m"><div id="kfb"></div></div></div><div id="read"></div></div>
+<div id="win"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ======================= renderer / scene =======================
+if (/embed/.test(location.search)) document.body.classList.add('embed');
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+app.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer(); labels.domElement.style.position = 'absolute'; labels.domElement.style.top = '0';
+labels.domElement.style.pointerEvents = 'none'; app.appendChild(labels.domElement);
+
+const scene = new THREE.Scene();
+// MuJoCo Menagerie default scene: gradient skybox (0.3 0.5 0.7 -> black), haze, checker ground plane
+(() => {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 512);
+  grd.addColorStop(0, 'rgb(77,128,179)'); grd.addColorStop(0.55, 'rgb(40,66,92)'); grd.addColorStop(1, 'rgb(0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 4, 512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+})();
+scene.fog = new THREE.Fog(new THREE.Color(0.15, 0.25, 0.35), 2.5, 9);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 0.55;
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 20);
+// the world is built Z-up inside `W`; three.js is Y-up
+const W = new THREE.Group(); W.rotation.x = -Math.PI / 2; scene.add(W);
+const zup = (x, y, z) => new THREE.Vector3(x, z, -y);       // Z-up world -> three.js coords
+camera.position.copy(zup(0.04, -0.62, 0.40)); camera.lookAt(zup(0.02, -0.06, 0.085));
+
+// MuJoCo lights: top directional light (shadows) + headlight (diffuse 0.6, ambient 0.3)
+const key = new THREE.DirectionalLight(0xffffff, 1.9);
+key.position.copy(zup(0.25, -0.35, 1.6)); key.target.position.copy(zup(0, 0.05, 0));
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.002;
+Object.assign(key.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.1, far: 4 });
+key.shadow.radius = 3;
+scene.add(key, key.target);
+const head = new THREE.DirectionalLight(0xffffff, 1.1); head.position.set(0, 0, 0); camera.add(head);
+head.target.position.set(0, 0, -1); camera.add(head.target); scene.add(camera);
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+
+const STD = (c, m, r, extra = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, ...extra });
+function shadowAll(o) { o.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } }); return o; }
+
+// ======================= table + breadboard =======================
+const checker = (() => {
+  const n = 300, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+  g.fillStyle = 'rgb(51,77,102)'; g.fillRect(0, 0, n, n);
+  g.fillStyle = 'rgb(26,51,77)'; g.fillRect(n / 2, 0, n / 2, n / 2); g.fillRect(0, n / 2, n / 2, n / 2);
+  g.strokeStyle = 'rgb(204,204,204)'; g.lineWidth = 2; g.strokeRect(1, 1, n - 2, n - 2);
+  g.beginPath(); g.moveTo(n / 2, 0); g.lineTo(n / 2, n); g.moveTo(0, n / 2); g.lineTo(n, n / 2); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8; t.repeat.set(20 * 5 / 2, 20 * 5 / 2); return t;    // texrepeat 5/m, 2x2 squares per tile
+})();
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), STD(0x8c939c, 0.0, 0.7, { map: checker }));
+floor.receiveShadow = true; W.add(floor);
+
+// ======================= printed peg holder =======================
+const PLA = STD(0xe9e7e1, 0, 0.6);
+const HOLE_TOP = 0.040;                         // hole entry height above the board
+const R_HOLE = 0.0053, R_PEG = 0.005, CLR = R_HOLE - R_PEG, CH = 0.0015;   // bore, peg, radial clearance, 45° chamfer
+function holder(x, y, withPeg) {
+  const g = new THREE.Group(); g.position.set(x, y, 0);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.006), PLA); base.position.z = 0.003; g.add(base);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.003, 24), STD(0x3a3c40, 0.9, 0.35));
+    s.rotation.x = Math.PI / 2; s.position.set(sx * 0.0225, sy * 0.0225, 0.0075); g.add(s);
+  }
+  const hexShape = new THREE.Shape();
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6, R = 0.019;
+    k ? hexShape.lineTo(R * Math.cos(a), R * Math.sin(a)) : hexShape.moveTo(R * Math.cos(a), R * Math.sin(a)); }
+  const hole = new THREE.Path(); hole.absarc(0, 0, R_HOLE + CH, 0, 2 * Math.PI, true); hexShape.holes.push(hole);
+  const hex = new THREE.Mesh(new THREE.ExtrudeGeometry(hexShape, { depth: HOLE_TOP - 0.006, bevelEnabled: false, curveSegments: 32 }), PLA);
+  hex.position.z = 0.006; g.add(hex);
+  const bore = new THREE.Mesh(new THREE.CylinderGeometry(R_HOLE, R_HOLE, 0.03, 32, 1, true), STD(0x2a2a2a, 0, 0.8, { side: THREE.BackSide }));
+  bore.rotation.x = Math.PI / 2; bore.position.z = HOLE_TOP - 0.015; g.add(bore);
+  const cham = new THREE.Mesh(new THREE.CylinderGeometry(R_HOLE + CH, R_HOLE, CH, 32, 1, true), STD(0xcfccc4, 0, 0.6, { side: THREE.BackSide }));
+  cham.rotation.x = Math.PI / 2; cham.position.z = HOLE_TOP - CH / 2; g.add(cham);
+  if (withPeg) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.03, 40), PLA); p.rotation.x = Math.PI / 2; p.position.z = HOLE_TOP + 0.019; g.add(p);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0096, 0.0096, 0.008, 40), STD(0x111111, 0, 0.5)); b.rotation.x = Math.PI / 2; b.position.z = HOLE_TOP + 0.004; g.add(b);
+  }
+  W.add(shadowAll(g)); return g;
+}
+const TARGET = new THREE.Vector3(0.02, 0.02, 0);     // hole axis on the table
+holder(TARGET.x, TARGET.y, false);
+
+// ======================= SpaceMouse (3Dconnexion SpaceMouse Compact CAD, loaded in main) =======================
+const SM_POS = new THREE.Vector3(0.13, -0.09, 0);
+const sm = new THREE.Group(); sm.position.copy(SM_POS); sm.rotation.z = 0.5; W.add(sm);
+
+// ======================= GLB assets =======================
+const loader = new GLTFLoader();
+const src = url => (window.__ASSETS && window.__ASSETS[url]) || url;   // standalone.html carries the assets inline
+const load = url => new Promise((res, rej) => loader.load(src(url), g => res(g.scene), undefined, rej));
+// GLBs are Z-up metres written by trimesh without axis conversion: place them directly in the Z-up world
+function zUp(o) { const g = new THREE.Group(); g.add(o); return g; }
+function fixMaterials(o) {
+  o.traverse(n => { if (n.isMesh) { n.castShadow = n.receiveShadow = true;
+    const m = n.material; if (m && m.isMeshStandardMaterial) m.envMapIntensity = 1.0; } });
+  return o;
+}
+
+// iiwa 7 R800 kinematics (lbr_iiwa7_r800_macro.xacro)
+const JOINTS = [
+  { off: [0, 0, 0.1475], ax: [0, 0, 1] }, { off: [0, -0.0105, 0.1925], ax: [0, 1, 0] },
+  { off: [0, 0.0105, 0.2075], ax: [0, 0, 1] }, { off: [0, 0.0105, 0.1925], ax: [0, -1, 0] },
+  { off: [0, -0.0105, 0.2075], ax: [0, 0, 1] }, { off: [0, -0.0707, 0.1925], ax: [0, 1, 0] },
+  { off: [0, 0.0707, 0.091], ax: [0, 0, 1] }];
+const FLANGE = 0.035, FT_H = 0.036;          // flange offset; F/T sensor + coupling height
+let PINCH = 0.1558;                           // 2F-85 base -> pinch point (from the MuJoCo model)
+const BASE = new THREE.Vector3(-0.06, 0.48, 0.0);
+const TOOL_YAW = 0.45;                        // finger plane orientation about the flange axis
+const PEG_L = 0.075, PEG_IN_GRIP = 0.012;     // peg length; peg top sits 12 mm above the pinch point
+
+function fk(q) {
+  const frames = []; let T = new THREE.Matrix4().makeTranslation(BASE.x, BASE.y, BASE.z);
+  frames.push(T.clone());
+  const axes = [], origins = [];
+  for (let i = 0; i < 7; i++) {
+    T = T.clone().multiply(new THREE.Matrix4().makeTranslation(...JOINTS[i].off));
+    axes.push(new THREE.Vector3(...JOINTS[i].ax).transformDirection(T));
+    origins.push(new THREE.Vector3().setFromMatrixPosition(T));
+    T = T.clone().multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...JOINTS[i].ax), q[i]));
+    frames.push(T.clone());
+  }
+  const flange = T.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, FLANGE))
+                  .multiply(new THREE.Matrix4().makeRotationZ(TOOL_YAW));
+  const tcp = flange.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, FT_H + PINCH));
+  return { frames, flange, tcp, axes, origins };
+}
+function solve6(A, b) {
+  const n = 6, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
+const Q_REST = [-1.5708, 0.55, 0.0, -1.35, 0.0, 1.2, 0.0];
+function ik(pos, axis = new THREE.Vector3(0, 0, -1), q0 = Q_REST, iters = 400) {
+  const q = q0.slice(), zd = axis.clone().normalize();        // tool z axis = peg axis
+  for (let it = 0; it < iters; it++) {
+    const f = fk(q), p = new THREE.Vector3().setFromMatrixPosition(f.tcp);
+    const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(); f.tcp.extractBasis(x, y, z);
+    const ep = pos.clone().sub(p), eo = new THREE.Vector3().crossVectors(z, zd);
+    if (ep.lengthSq() < 1e-12 && eo.lengthSq() < 1e-10) break;
+    const e = [ep.x, ep.y, ep.z, eo.x, eo.y, eo.z];
+    const J = [[], [], [], [], [], []];
+    for (let i = 0; i < 7; i++) {
+      const a = f.axes[i], jv = new THREE.Vector3().crossVectors(a, p.clone().sub(f.origins[i]));
+      J[0][i] = jv.x; J[1][i] = jv.y; J[2][i] = jv.z; J[3][i] = a.x; J[4][i] = a.y; J[5][i] = a.z;
+    }
+    const lam = 0.02, JJt = [...Array(6)].map((_, r) => [...Array(6)].map((_, c) => {
+      let s = 0; for (let k = 0; k < 7; k++) s += J[r][k] * J[c][k]; return s + (r === c ? lam * lam : 0); }));
+    const w = solve6(JJt, e);
+    const z0 = q.map((v, k) => 0.05 * (Q_REST[k] - v));        // null-space pull to the rest posture
+    const wz = solve6(JJt, [...Array(6)].map((_, r) => { let s = 0; for (let k = 0; k < 7; k++) s += J[r][k] * z0[k]; return s; }));
+    for (let k = 0; k < 7; k++) { let a = 0, b = 0; for (let r = 0; r < 6; r++) { a += J[r][k] * w[r]; b += J[r][k] * wz[r]; } q[k] += a + z0[k] - b; }
+  }
+  return q;
+}
+
+const robot = { links: [], tool: new THREE.Group() };
+function poseRobot(q) {
+  const f = fk(q);
+  robot.links.forEach((l, i) => { l.matrixAutoUpdate = false; l.matrix.copy(f.frames[i]); });
+  robot.tool.matrixAutoUpdate = false; robot.tool.matrix.copy(f.flange);
+  return f;
+}
+
+// ======================= overlays (paper colour code) =======================
+const COL = { y: 0xd49a00, b: 0x4f7fc8, r: 0xc0392b };
+const ovMat = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.4,
+  metalness: 0, transparent: true, opacity: 0.95 });
+const UPY = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1), XAX = new THREE.Vector3(1, 0, 0), YAX = new THREE.Vector3(0, 1, 0);
+// arrow built from unit geometry and re-posed every frame: set(from, dir, length)
+function liveArrow(color, r = 0.004) {
+  const g = new THREE.Group(), m = ovMat(color);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 20), m);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 2.6, 1, 28), m);
+  g.add(shaft, cone); g.visible = false; W.add(g);
+  g.set = (from, dir, L) => {
+    if (!(L > 1e-4) || dir.lengthSq() < 1e-12) { g.visible = false; return; }
+    const head = Math.min(0.022, L * 0.45);
+    shaft.scale.y = L - head; shaft.position.y = (L - head) / 2;
+    cone.scale.y = head; cone.position.y = L - head / 2;
+    g.position.copy(from); g.quaternion.setFromUnitVectors(UPY, dir.clone().normalize()); g.visible = true;
+  };
+  return g;
+}
+// arc arrow about `normal`, rebuilt only when its angles change
+function liveArc(color, r = 0.003) {
+  const g = new THREE.Group(), m = ovMat(color); let key = ''; g.visible = false; W.add(g);
+  // dashed: the first `dashed` rad of the arc are drawn as a dotted line (e.g. the knob's sensing zone)
+  g.set = (center, normal, radius, a0, a1, dashed = 0) => {
+    if (Math.abs(a1 - a0) < 0.06) { g.visible = false; return; }
+    const k = `${radius.toFixed(4)}|${a0.toFixed(2)}|${a1.toFixed(2)}|${dashed.toFixed(2)}`;
+    if (k !== key) {
+      key = k; g.children.forEach(c => c.geometry.dispose()); g.clear();
+      const s0 = Math.sign(a1 - a0), span = Math.abs(a1 - a0), dz = Math.min(dashed, span);
+      const seg = (b0, b1) => {                       // tube along the arc from angle b0 to b1
+        const curve = new THREE.Curve();
+        curve.getPoint = (t, v = new THREE.Vector3()) => { const a = b0 + (b1 - b0) * t; return v.set(radius * Math.cos(a), radius * Math.sin(a), 0); };
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(4, Math.ceil(Math.abs(b1 - b0) * 30)), r, 10, false), m));
+      };
+      for (let u = 0; u < dz - 1e-3; u += 0.2) seg(a0 + s0 * u, a0 + s0 * Math.min(u + 0.1, dz));
+      if (span > dz + 1e-3) seg(a0 + s0 * dz, a1);
+      const s = Math.sign(a1 - a0), tip = new THREE.Vector3(radius * Math.cos(a1), radius * Math.sin(a1), 0);
+      const tan = new THREE.Vector3(-Math.sin(a1) * s, Math.cos(a1) * s, 0);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 2.8, 0.014, 20), m);
+      cone.position.copy(tip).addScaledVector(tan, 0.005); cone.quaternion.setFromUnitVectors(UPY, tan); g.add(cone);
+    }
+    const zl = normal.clone().normalize(), yl = ZAX.clone().addScaledVector(zl, -zl.z);
+    if (yl.lengthSq() > 1e-6) { yl.normalize(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(yl, zl), yl, zl)); }
+    else g.quaternion.setFromUnitVectors(ZAX, zl);
+    g.position.copy(center); g.visible = true;
+  };
+  return g;
+}
+function tag(html, cls, pos) {
+  const d = document.createElement('div'); d.className = 'tag ' + cls; d.innerHTML = html;
+  const o = new CSS2DObject(d); o.position.copy(pos); W.add(o); return o;
+}
+
+// ======================= SHEAR teleoperation (ros2/SHEAR_teleoperation_interface.py) =======================
+const CTRL = window.__CTRL || 'keys';   // 'keys': W/S/A/D = SpaceMouse, drag = knob · 'mouse': drag = SpaceMouse, W/S = knob
+const HZ = 15, STEP_LIN = 0.002, STEP_ANG = 0.004, F_LIM = 20, GAMMA = -0.04, V_MAX = 0.15;
+const TH_ENG = 1.0, TH_MAX = 2.4;              // knob angle in rad (knob_state = 1000·θ)
+const K_ENV = 8000;                            // contact stiffness of the scene (N/m), demo value
+const TIP_TCP = PEG_L - PEG_IN_GRIP;           // peg tip below the TCP along the tool axis
+const DEPTH_OK = 0.020, DEPTH_MAX = 0.028;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const axisOf = t => new THREE.Vector3(t.x, t.y, -1).normalize();      // tool axis (down along the peg)
+const tcpOf = (tip, t) => tip.clone().addScaledVector(axisOf(t), -TIP_TCP);
+
+// simplified peg-in-hole contact: chamfer centring, two-point contact in the bore (jamming if tilted)
+function resolve(curTipZ, tip, t) {
+  const inBore = curTipZ < HOLE_TOP - CH + 1e-6;
+  if (!inBore) {
+    const ox = tip.x - TARGET.x, oy = tip.y - TARGET.y, e = Math.hypot(ox, oy);
+    const zLow = tip.z - R_PEG * t.length() / Math.sqrt(1 + t.lengthSq());
+    if (e > CLR) {
+      const rho = e + R_PEG;
+      if (e - R_PEG > 0.019) { if (zLow < 0) tip.z -= zLow; }                         // floor
+      else if (rho >= R_HOLE + CH) { if (zLow < HOLE_TOP) tip.z += HOLE_TOP - zLow; }  // top face
+      else {                                                                          // 45° chamfer: slide to the axis
+        const v = HOLE_TOP - (R_HOLE + CH - rho) - zLow;
+        if (v > 0) { tip.z += v / 2; const k = Math.max(CLR, e - v / 2) / e; tip.x = TARGET.x + ox * k; tip.y = TARGET.y + oy * k; }
+      }
+      return;
+    }
+    if (tip.z >= HOLE_TOP - CH) return;
+  }
+  // in the bore
+  let D = Math.min(HOLE_TOP - tip.z, DEPTH_MAX);
+  const Dcur = HOLE_TOP - curTipZ;
+  let tl = t.length();
+  if (D > 1e-4 && tl > 2 * CLR / D) {
+    const tmax = 2 * CLR / D;
+    t.setLength(tl - 0.15 * (tl - tmax)); tl = t.length();                         // passive wrist compliance
+    const Dj = 2 * CLR / tl;                                                       // jamming depth for this tilt
+    if (Dcur >= Dj - 1e-6) t.setLength(Math.min(tl, 2 * CLR / Math.max(D, 1e-4))); // deep already: walls block the tilt
+    else D = Dj;                                                                   // tilted: the peg wedges at Dj
+  }
+  // lateral: tip and entry point both inside the clearance
+  const h = Math.max(D, 0), mx = tip.x - TARGET.x - t.x * h / 2, my = tip.y - TARGET.y - t.y * h / 2;
+  const lim = Math.max(0, CLR - t.length() * h / 2), mm = Math.hypot(mx, my), k = mm > lim ? lim / mm : 1;
+  tip.x = TARGET.x + mx * k + t.x * h / 2; tip.y = TARGET.y + my * k + t.y * h / 2; tip.z = HOLE_TOP - D;
+}
+
+// ======================= assemble =======================
+async function main() {
+  const A = 'assets/';
+  try { PINCH = (await (await fetch(src(A + 'robotiq_2f85.json'))).json()).pinch_z; } catch (e) {}
+  const linkScenes = await Promise.all([...Array(8)].map((_, i) => load(`${A}iiwa7_link${i}.glb`)));
+  linkScenes.forEach(s => { const l = zUp(fixMaterials(s)); robot.links.push(l); W.add(l); });
+  sm.add(zUp(fixMaterials(await load(A + 'spacemouse_base.glb'))));
+  const smCap = zUp(fixMaterials(await load(A + 'spacemouse_cap.glb')));
+  const capPivot = new THREE.Group(); capPivot.position.z = 0.03; smCap.position.z = -0.03; capPivot.add(smCap); sm.add(capPivot);
+  // tool: F/T sensor + coupling (black), Robotiq 2F-85, peg
+  const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.0375, 0.0375, FT_H, 64), STD(0x1c1d20, 0.3, 0.45));
+  ft.rotation.x = Math.PI / 2; ft.position.z = FT_H / 2; robot.tool.add(ft);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0378, 0.0378, 0.004, 64), STD(0x9a9ea4, 0.9, 0.3));
+  ring.rotation.x = Math.PI / 2; ring.position.z = FT_H - 0.006; robot.tool.add(ring);
+  const grip = zUp(fixMaterials(await load(A + 'robotiq_2f85.glb'))); grip.position.z = FT_H; robot.tool.add(grip);
+  const peg = new THREE.Mesh(new THREE.CylinderGeometry(R_PEG, R_PEG, PEG_L, 40), STD(0x141414, 0.1, 0.42));
+  peg.rotation.x = Math.PI / 2; peg.position.z = FT_H + PINCH - PEG_IN_GRIP + PEG_L / 2; robot.tool.add(peg);
+  W.add(shadowAll(robot.tool));
+
+  // SHEAR knob: case on its side, knob axis towards the operator (as in the photos); the cap turns with θ
+  const KNOB_C = new THREE.Vector3(-0.14, -0.09, 0.0), KNOB_YAW = 0.2;
+  const knobPart = zUp(fixMaterials(await load(A + 'shear_knob.glb')));
+  const knobCap = zUp(fixMaterials(await load(A + 'shear_knob_cap.glb')));
+  const kn = new THREE.Group(); const inner = new THREE.Group(); inner.add(knobPart, knobCap); kn.add(inner);
+  inner.rotation.x = Math.PI / 2;                   // part +z (motor axis) -> world -y
+  W.add(kn); kn.updateMatrixWorld(true);
+  const bx = new THREE.Box3().setFromObject(inner);  // rest the case on the floor
+  const wInv = new THREE.Matrix4().copy(W.matrixWorld).invert();
+  const lo = bx.min.clone().applyMatrix4(wInv), hi = bx.max.clone().applyMatrix4(wInv);
+  inner.position.z = -Math.min(lo.z, hi.z);
+  kn.position.copy(KNOB_C); kn.rotation.z = KNOB_YAW; kn.updateMatrixWorld(true);
+  const knobAxis = new THREE.Vector3(0, -1, 0).applyAxisAngle(ZAX, KNOB_YAW);
+  const knobFace = new THREE.Vector3(0, 0, 0.0283).applyMatrix4(knobPart.matrixWorld).applyMatrix4(wInv);
+  const smTop = SM_POS.clone().add(new THREE.Vector3(0, 0, 0.056));
+
+  // ---- live overlays (only shown while active) ----
+  const ovSM = liveArrow(COL.y), ovSMrot = liveArc(COL.y), ovTCP = liveArrow(COL.y), ovF = liveArrow(COL.r, 0.0045);
+  const ovKnob = liveArc(COL.b);
+  tag('Knob · progression <span class="f">δ</span>', 'b', new THREE.Vector3(KNOB_C.x, KNOB_C.y - 0.075, 0));
+  tag('SpaceMouse · direction <span class="f">d</span>', 'y', new THREE.Vector3(SM_POS.x + 0.105, SM_POS.y + 0.02, 0.05));
+
+  // ---- state ----
+  const S = { tip: new THREE.Vector3(), t: new THREE.Vector2(), theta: 0, F: new THREE.Vector3(), Fs: new THREE.Vector3(),
+              tau: 0, delta: 0, dLin: null, q: Q_REST.slice(), qPrev: Q_REST.slice(), done: false, t0: 0, ticks: 0 };
+  const inp = { lin: new THREE.Vector3(), ang: new THREE.Vector2() };   // SpaceMouse deflection (−1..1, world axes)
+  const keys = {}; let drag = null, knobIn = 0;
+  function setPose(tip, t) {
+    S.tip.copy(tip); S.t.copy(t); S.theta = 0; S.F.set(0, 0, 0); S.Fs.set(0, 0, 0); S.tau = 0; S.done = false; S.ticks = 0;
+    S.q = ik(tcpOf(S.tip, S.t), axisOf(S.t), Q_REST, 400); S.qPrev = S.q.slice();
+    document.getElementById('win').classList.remove('on');
+  }
+  const resetAligned = () => setPose(new THREE.Vector3(TARGET.x, TARGET.y, HOLE_TOP + 0.025), new THREE.Vector2(0, 0));
+  function randomPose() {               // random lateral offset and height (+ lateral tilt with mouse control); depth stays aligned
+    const r = (Math.random() < 0.5 ? -1 : 1) * (0.008 + 0.012 * Math.random());
+    const tl = CTRL === 'mouse' ? (Math.random() < 0.5 ? -1 : 1) * Math.tan((3 + 4 * Math.random()) * Math.PI / 180) : 0;
+    setPose(new THREE.Vector3(TARGET.x + r, TARGET.y, HOLE_TOP + 0.015 + 0.02 * Math.random()), new THREE.Vector2(tl, 0));
+  }
+
+  function tick() {
+    const dt = 1 / HZ;
+    // knob: W / S; the rendered feedback torque back-drives the knob
+    S.theta += knobIn; knobIn = 0;
+    if (CTRL === 'mouse') S.theta += ((keys.KeyW ? 2.0 : 0) - (keys.KeyS ? 2.0 : 0)) * dt;
+    S.theta -= Math.max(0, -S.tau) / V_MAX * 1.0 * dt;
+    S.theta = clamp(S.theta, -0.3, TH_MAX + 0.05);                                // virtual wall at θ_max
+    const delta = S.delta = clamp((S.theta - TH_ENG) / (TH_MAX - TH_ENG), 0, 1);
+    // SpaceMouse: keyboard adds to the drag deflection
+    if (CTRL === 'keys') inp.lin.set((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), 0, (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0));   // depth (towards the operator) stays aligned
+    const lin = inp.lin.clone();
+    const ang = inp.ang.clone();
+    let tip = S.tip.clone(), t = S.t.clone();
+    S.dLin = null;
+    if (ang.length() > 0.3) {                                   // rotation about the TCP, normalised direction × δ
+      const w = ang.clone().normalize().multiplyScalar(delta * STEP_ANG), tcp = tcpOf(tip, t), a = axisOf(t);
+      a.applyAxisAngle(XAX, w.x).applyAxisAngle(YAX, w.y);
+      t.set(a.x / -a.z, a.y / -a.z); tip = tcp.addScaledVector(a, TIP_TCP);
+    }
+    if (lin.length() > 0.3) {                                   // translation: d = normalised direction, step = δ·2 mm
+      const d = S.dLin = lin.clone().normalize(), step = d.clone().multiplyScalar(delta * STEP_LIN);
+      for (const k of ['x', 'y', 'z']) { const fr = -S.F[k];    // force safety limit (force applied by the robot)
+        if ((fr > F_LIM && step[k] > 0) || (fr < -F_LIM && step[k] < 0)) step[k] = 0; }
+      tip.add(step);
+    }
+    // workspace limits (no force)
+    const ox = tip.x - TARGET.x, oy = tip.y - TARGET.y, oe = Math.hypot(ox, oy);
+    if (oe > 0.12) { tip.x = TARGET.x + ox * 0.12 / oe; tip.y = TARGET.y + oy * 0.12 / oe; }
+    tip.z = Math.min(tip.z, HOLE_TOP + 0.15); if (t.length() > 0.27) t.setLength(0.27);
+    const des = tip.clone();
+    resolve(S.tip.z, tip, t);
+    S.F.copy(tip).sub(des).multiplyScalar(K_ENV);              // reaction force on the peg
+    S.tip.copy(tip); S.t.copy(t);
+    // knob feedback: force projected on the intent direction, gain γ, clamped like the firmware
+    const fp = S.dLin ? -S.F.dot(S.dLin) : 0;
+    S.tau = S.theta > 0 ? clamp(GAMMA * fp, -V_MAX, V_MAX) : 0;
+    S.qPrev = S.q; S.q = ik(tcpOf(S.tip, S.t), axisOf(S.t), S.q, 40);
+    S.ticks++;
+    if (!S.done && HOLE_TOP - S.tip.z >= DEPTH_OK) {
+      S.done = true; const w = document.getElementById('win');
+      w.innerHTML = `Inserted ✓ <small>${(S.ticks / HZ).toFixed(1)} s</small>`; w.classList.add('on');
+    }
+  }
+
+  const hud = { bar: document.getElementById('kbar-m'), txt: document.getElementById('read'), fb: document.getElementById('kfb') };
+  function visuals(frac) {
+    poseRobot(S.qPrev.map((v, i) => v + (S.q[i] - v) * frac));
+    S.Fs.lerp(S.F, 0.35);
+    // SpaceMouse cap follows the deflection (world -> device frame)
+    const lin = inp.lin.clone(), ang = new THREE.Vector3(inp.ang.x, inp.ang.y, 0);
+    for (const v of [lin, ang]) v.applyAxisAngle(ZAX, -sm.rotation.z);
+    capPivot.position.set(lin.x * 0.003, lin.y * 0.003, 0.03 + lin.z * 0.002);
+    capPivot.rotation.set(ang.x * 0.15, ang.y * 0.15, 0);
+    knobCap.rotation.z = -S.theta;
+    // overlays
+    const L = inp.lin.length() > 0.3 ? inp.lin.clone().normalize() : (S.dLin || null);
+    if (L) ovSM.set(smTop.clone().add(new THREE.Vector3(0, 0, 0.05)).addScaledVector(L, -0.035), L, 0.07); else ovSM.visible = false;
+    const A2 = inp.ang.length() > 0.3 ? new THREE.Vector3(inp.ang.x, inp.ang.y, 0).normalize() : null;
+    if (A2) ovSMrot.set(smTop.clone().add(new THREE.Vector3(0, 0, 0.035)), A2, 0.032, 0.4, 2.7); else ovSMrot.visible = false;
+    const tcp = tcpOf(S.tip, S.t);
+    if (S.dLin && S.delta > 0.05) ovTCP.set(tcp.clone().add(new THREE.Vector3(0.05, -0.03, 0)), S.dLin, 0.035 + 0.05 * S.delta); else ovTCP.visible = false;
+    const fm = S.Fs.length();
+    if (fm > 0.5) ovF.set(new THREE.Vector3(S.tip.x - 0.035, S.tip.y - 0.02, Math.max(S.tip.z, HOLE_TOP)), S.Fs, Math.min(0.10, 0.03 + 0.004 * fm)); else ovF.visible = false;
+    const a0 = -Math.PI / 2;
+    ovKnob.set(knobFace.clone().addScaledVector(knobAxis, 0.006), knobAxis, 0.027, a0, a0 - Math.max(0, S.theta), TH_ENG);   // sensing zone dotted
+    // feedback torque: red arrow on the gauge, pushing the knob back (down)
+    const tq = Math.max(0, -S.tau) / V_MAX; hud.fb.style.height = `${tq * 70}px`; hud.fb.style.opacity = tq > 0.03 ? 1 : 0;
+    // HUD
+    hud.bar.style.top = `${(1 - clamp((S.theta + 0.3) / (TH_MAX + 0.35), 0, 1)) * 100}%`;
+    const tilt = Math.atan(S.t.length()) * 180 / Math.PI, depth = Math.max(0, HOLE_TOP - S.tip.z) * 1000;
+    hud.txt.innerHTML = `δ ${S.delta.toFixed(2)}<br>${fm.toFixed(1)} N`;
+  }
+
+  // ---- input: W/S = up/down, A/D = left/right (SpaceMouse), mouse drag up/down = knob ----
+  const cv = renderer.domElement;
+  cv.addEventListener('webglcontextlost', e => e.preventDefault());   // let the browser restore the context
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, y0: e.clientY, btn: e.button }; cv.setPointerCapture(e.pointerId); cv.focus(); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (CTRL === 'keys') { knobIn += -(e.clientY - drag.y) * 0.012; drag.y = e.clientY; return; }   // drag = knob
+    const dx = clamp((e.clientX - drag.x) / 80, -1, 1), dy = clamp(-(e.clientY - drag.y0) / 80, -1, 1);   // drag = SpaceMouse cap
+    inp.lin.set(0, 0, 0); inp.ang.set(0, 0);
+    if (drag.btn === 2) inp.ang.set(0, -dx); else inp.lin.set(dx, 0, dy);
+  });
+  const up = () => { drag = null; if (CTRL === 'mouse') { inp.lin.set(0, 0, 0); inp.ang.set(0, 0); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  if (CTRL === 'mouse') {                                     // control panel for the mouse scheme
+    document.getElementById('pad').innerHTML = `<div id="keys" style="grid-template-columns:54px;grid-template-rows:repeat(2,54px)">
+      <div class="key" data-k="KeyW" style="grid-column:1;grid-row:1">W<small>knob +</small></div>
+      <div class="key" data-k="KeyS" style="grid-column:1;grid-row:2">S<small>knob −</small></div></div>
+      <svg width="54" height="80" viewBox="0 0 54 80"><rect x="3" y="3" width="48" height="74" rx="24" fill="#e8ebef" stroke="#8a929c" stroke-width="2"/>
+      <path d="M27 3 V32 M3 32 H51" stroke="#8a929c" stroke-width="2"/><path d="M5 30 A24 24 0 0 1 27 5 V30 Z" fill="#f2c14e"/><path d="M49 30 A24 24 0 0 0 27 5 V30 Z" fill="#9fc1ef"/></svg>
+      <div style="font-size:14px;line-height:1.7"><b style="color:#ffd166">drag</b>: move ↕ ↔<br><b style="color:#9fc1ef">right-drag</b>: tilt</div>`;
+  }
+  const caps = [...document.querySelectorAll('.key')];
+  const showKeys = () => caps.forEach(c => c.classList.toggle('on', !!keys[c.dataset.k]));
+  addEventListener('keydown', e => { keys[e.code] = true; showKeys(); });
+  addEventListener('keyup', e => { keys[e.code] = false; showKeys(); });
+  for (const c of caps) {                                     // the on-screen keys work with mouse / touch too
+    c.addEventListener('pointerdown', e => { keys[c.dataset.k] = true; c.setPointerCapture(e.pointerId); showKeys(); });
+    const rel = () => { keys[c.dataset.k] = false; showKeys(); };
+    c.addEventListener('pointerup', rel); c.addEventListener('pointercancel', rel);
+  }
+  // knob gauge: drag the bar to set the knob angle directly
+  const hudEl = document.getElementById('hud'), kb = document.getElementById('kbar'); let barDrag = false;
+  const setFromBar = e => { const r = kb.getBoundingClientRect(), f = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
+    S.theta = f * (TH_MAX + 0.35) - 0.3; };
+  hudEl.addEventListener('pointerdown', e => { barDrag = true; hudEl.setPointerCapture(e.pointerId); setFromBar(e); });
+  hudEl.addEventListener('pointermove', e => { if (barDrag) setFromBar(e); });
+  const barUp = () => { barDrag = false; }; hudEl.addEventListener('pointerup', barUp); hudEl.addEventListener('pointercancel', barUp);
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; showKeys(); up(); inp.lin.set(0, 0, 0); });
+  document.getElementById('b-reset').onclick = resetAligned;
+  document.getElementById('b-rand').onclick = randomPose;
+
+  resetAligned();
+  document.getElementById('loading').remove();
+  resize();
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    acc += Math.min(0.25, (now - last) / 1000); last = now;
+    while (acc >= 1 / HZ) { tick(); acc -= 1 / HZ; }
+    visuals(acc * HZ); render(); requestAnimationFrame(frame);
+  }
+  visuals(1); render(); requestAnimationFrame(frame);
+  window.__ready = true; window.__sim = { S, inp, keys, resetAligned, randomPose, tick };
+  window.__view = (p, t) => { camera.position.copy(zup(...p)); camera.lookAt(zup(...t)); };
+}
+
+const STAGE_W = 960, STAGE_H = 600;
+function resize() {
+  const k = Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
+  document.getElementById('stage').style.transform = `translate(-50%, -50%) scale(${k})`;
+  renderer.setPixelRatio(Math.min(2, Math.max(1, devicePixelRatio * k)));   // sharp when scaled up
+  renderer.setSize(STAGE_W, STAGE_H); labels.setSize(STAGE_W, STAGE_H);
+  camera.aspect = STAGE_W / STAGE_H; camera.updateProjectionMatrix();
+}
+function render() { renderer.render(scene, camera); labels.render(scene, camera); }
+addEventListener('resize', resize);
+main().catch(e => { document.getElementById('loading').textContent = 'Failed to load: ' + e; console.error(e); });
+</script>
+</body>
+</html>

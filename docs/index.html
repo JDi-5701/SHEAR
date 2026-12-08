@@ -24,13 +24,46 @@
   .links a.off { background:#bbb; pointer-events:none; }
   h2 { font-size:1.45rem; border-bottom:1px solid #e3e3e3; padding-bottom:6px; margin:44px 0 16px; }
   video, img { width:100%; border-radius:8px; display:block; }
+  h3 { font-size:1.15rem; margin:28px 0 10px; }
   .abstract { background:var(--soft); padding:20px 24px; border-radius:8px; text-align:justify; }
   .cap { color:var(--muted); font-size:.92rem; margin-top:8px; }
   table { border-collapse:collapse; width:100%; }
   td, th { text-align:left; padding:8px 10px; border-bottom:1px solid #e6e6e6; vertical-align:top; }
   pre { background:var(--soft); padding:16px; border-radius:8px; overflow-x:auto; font-size:.85rem; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+  .two figure { margin:0; }
+  figcaption { color:var(--muted); font-size:.92rem; margin-top:8px; }
+  @media (max-width:720px) { .two { grid-template-columns:1fr; } }
   footer { text-align:center; color:var(--muted); font-size:.85rem; margin-top:56px; }
   a { color:var(--accent); }
+  #demo-box { position:relative; border-radius:8px; overflow:hidden; background:#eef0f3; }
+  #demo-prev { filter:blur(4px) brightness(.92); transform:scale(1.03); }
+  #demo-go { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font:inherit; font-size:1.15rem;
+             font-weight:600; border:0; border-radius:999px; padding:14px 34px; background:#222; color:#fff;
+             cursor:pointer; box-shadow:0 6px 24px rgba(0,0,0,.25); }
+  #demo-go:hover { background:var(--accent); }
+  #demo-fs { position:absolute; right:14px; top:12px; z-index:2; font:inherit; font-size:.85rem; padding:6px 10px;
+    border-radius:6px; border:1px solid #ffffff66; background:rgba(20,32,45,.8); color:#fff; cursor:pointer; }
+  #demo-box:fullscreen iframe { height:100%; aspect-ratio:auto; }
+  #demo-box iframe { display:block; width:100%; aspect-ratio:16/10; height:auto; border:0; }
+  #demo-prev { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; }
+  .hero { width:min(1500px,96vw); margin-left:calc(50% - min(750px,48vw)); display:grid; grid-template-columns:2fr 3fr;
+          gap:28px; align-items:start; }
+  .hero figure { margin:0; }
+  @media (max-width:900px) { .hero { grid-template-columns:1fr; } }
+  .build { display:grid; grid-template-columns:3fr 2fr; gap:24px; align-items:start; }
+  .build figure { margin:0; }
+  @media (max-width:760px) { .build { grid-template-columns:1fr; } }
+  table.bom { border:1px solid #e3e5e8; border-radius:8px; border-collapse:separate; border-spacing:0; overflow:hidden; font-size:.82rem; line-height:1.35; }
+  table.bom th { background:#f3f4f6; font-weight:700; color:#444; border-bottom:1px solid #e3e5e8; }
+  table.bom td, table.bom th { padding:6px 8px; }
+  table.bom tbody tr:nth-child(even) td { background:#fafbfc; }
+  table.bom tbody td:first-child { color:#666; white-space:nowrap; }
+  table.bom td span { display:block; color:#777; font-size:.78rem; }
+  table.bom .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  table.bom .buy a { display:inline-block; margin-right:6px; font-size:.78rem; white-space:nowrap; }
+  table.bom tfoot td { font-weight:700; border-top:2px solid #d9dce1; border-bottom:0; background:#f3f4f6; }
+  kbd { background:#fff; border:1px solid #ccc; border-bottom-width:2px; border-radius:4px; padding:0 5px; font-size:.85em; }
 </style>
 </head>
 <body>
@@ -55,10 +88,27 @@
     <a href="#bibtex">BibTeX</a>
   </div>
 
-  <img src="concept.png" alt="SHEAR two-stage pipeline">
-  <p class="cap">Two-stage pipeline. Stage 1 trains a pose-invariant policy in simulation; Stage 2 fine-tunes it on
-    SHEAR demonstrations, where SpaceMouse direction commands are combined with knob-based progression and projected
-    contact force feedback.</p>
+  <div class="hero">
+    <figure>
+      <img src="concept.png" alt="SHEAR two-stage pipeline">
+      <p class="cap">Two-stage pipeline. Stage 1 trains a pose-invariant policy in simulation; Stage 2 fine-tunes it on
+        SHEAR demonstrations, where SpaceMouse direction commands are combined with knob-based progression and projected
+        contact force feedback.</p>
+    </figure>
+    <figure id="demo">
+      <div id="demo-box">
+        <img id="demo-prev" src="demo_preview.jpg" alt="Interactive demo preview">
+        <button id="demo-go" type="button">&#9654;&nbsp; Try demo</button>
+      </div>
+      <p class="cap"><kbd>W</kbd>/<kbd>S</kbd> and <kbd>A</kbd>/<kbd>D</kbd> deflect the SpaceMouse (direction <i>d</i>) and
+        dragging the mouse up or down turns the knob (progression δ). The contact force is projected onto <i>d</i>
+        and pushes the knob back. Start aligned above the hole, or draw a random offset to correct first.
+        Step sizes, thresholds and gains follow the released code; the contact model is illustrative.</p>
+    </figure>
+  </div>
+
+  <h2 id="video">Video</h2>
+  <video controls preload="metadata" src="SHEAR_video.mp4"></video>
 
   <h2>Abstract</h2>
   <div class="abstract">
@@ -76,19 +126,52 @@
     reducing stalling by 89% in demonstrations and 40% in the policy.
   </div>
 
-  <h2 id="video">Video</h2>
-  <video controls preload="metadata" src="SHEAR_video.mp4"></video>
+  <h2>How it works</h2>
+  <div class="two">
+    <figure><img src="teleoperation.png" alt="Two-hand teleoperation">
+      <figcaption><b>Two-hand teleoperation.</b> The SpaceMouse sets the motion direction <i>d</i>; the knob sets the
+        step length δ and renders the contact force projected onto <i>d</i> as resistive torque.</figcaption></figure>
+    <figure><img src="knob_detail.png" alt="Knob zones">
+      <figcaption><b>Knob zones.</b> In the sensing zone the operator feels contact while the robot holds still; past the
+        engagement threshold the robot advances, confirmed by a 40 Hz vibration; a virtual wall bounds the range.</figcaption></figure>
+  </div>
 
   <h2>Build your own knob (~$50)</h2>
-  <table>
-    <tr><th>Part</th><th>Component</th></tr>
-    <tr><td>MCU + driver</td><td>MKS DUAL FOC V3.2 Plus (ESP32, SimpleFOC)</td></tr>
-    <tr><td>Motor</td><td>GBM2804 gimbal BLDC, direct drive</td></tr>
-    <tr><td>Encoder</td><td>AS5600 magnetic encoder (I2C)</td></tr>
-    <tr><td>Power</td><td>USB-C PD trigger, 12 V</td></tr>
-    <tr><td>Enclosure</td><td>3D-printed PLA (STL in the repository)</td></tr>
-  </table>
-  <p>Firmware, STL files, bill of materials, and ROS 2 teleoperation nodes:
+  <div class="build">
+    <figure>
+      <img src="render_cutaway.jpg" alt="SHEAR haptic knob, section view">
+      <figcaption>Section view. The GBM2804 motor sits on top of the printed case, the AS5600 encoder under the motor
+        floor on the rotor axis; the MKS DUAL FOC board and the USB-C PD trigger sit inside.</figcaption>
+    </figure>
+    <div>
+      <table class="bom">
+        <thead><tr><th>Part</th><th>Component</th><th class="num">≈ €</th><th>Find</th></tr></thead>
+        <tbody>
+          <tr><td>MCU + driver</td><td><b>MKS DUAL FOC V3.2 Plus</b><span>ESP32 + 2-channel BLDC driver, M1 used</span></td><td class="num">20</td><td class="buy"><a href="https://www.aliexpress.com/w/wholesale-MKS-DUAL-FOC-V3.2.html">shop</a><a href="https://github.com/makerbase-motor/MKS-DUALFOC">docs</a><a href="https://github.com/ToanTech/Deng-s-foc-controller">DengFOC</a></td></tr>
+          <tr><td>Motor</td><td><b>GBM2804 gimbal BLDC</b><span>0.124 Nm peak, direct drive</span></td><td class="num">15</td><td class="buy"><a href="https://www.aliexpress.com/w/wholesale-GBM2804-gimbal-motor.html">shop</a></td></tr>
+          <tr><td>Encoder</td><td><b>AS5600</b><span>12-bit magnetic, I2C</span></td><td class="num">5</td><td class="buy"><a href="https://www.aliexpress.com/w/wholesale-AS5600-magnetic-encoder-module.html">shop</a><a href="https://ams-osram.com/products/sensor-solutions/position-sensors/ams-as5600-position-sensor">docs</a></td></tr>
+          <tr><td>Power</td><td><b>USB-C PD trigger</b><span>set to 12 V</span></td><td class="num">3</td><td class="buy"><a href="https://www.aliexpress.com/w/wholesale-ZY12PDN-USB-C-PD-trigger.html">shop</a></td></tr>
+          <tr><td>Enclosure</td><td><b>3D-printed PLA</b><span>case + base plate, STL in the repository</span></td><td class="num">—</td><td class="buy"><a href="https://github.com/JDi-5701/SHEAR/tree/main/hardware">STL</a></td></tr>
+          <tr><td>Misc.</td><td><b>Wires, connectors, screws</b></td><td class="num">2</td><td></td></tr>
+        </tbody>
+        <tfoot><tr><td colspan="2">Total</td><td class="num">≈ 45</td><td></td></tr></tfoot>
+      </table>
+      <p class="cap">Prices are indicative for low-cost online sourcing; shop links are marketplace searches, not specific sellers. Full list:
+        <a href="https://github.com/JDi-5701/SHEAR/blob/main/hardware/BOM.md">hardware/BOM.md</a>.</p>
+    </div>
+  </div>
+
+  <h3>Wiring</h3>
+  <img src="wiring.svg" alt="SHEAR knob wiring">
+  <p class="cap">All connections go to motor channel M1 of the MKS DUAL FOC board. USB is only used to flash the firmware;
+    at run time the knob is powered by the PD trigger and talks to the host over Wi-Fi.</p>
+
+  <h3>Software and communication</h3>
+  <img src="software.svg" alt="SHEAR software and communication">
+  <p class="cap">The firmware runs on the knob's ESP32; three ROS 2 nodes run on the host PC. The knob exchanges two
+    4-byte UDP packets with the host bridge at ~80 Hz; everything else is ROS 2 topics. The robot driver and the F/T
+    sensor driver are your own and only need to provide the three <code>/world/*</code> topics.</p>
+  <p>Firmware, STL files, bill of materials, and ROS 2 nodes:
     <a href="https://github.com/JDi-5701/SHEAR">github.com/JDi-5701/SHEAR</a>.</p>
 
   <h2 id="bibtex">BibTeX</h2>
@@ -103,5 +186,21 @@
     <a href="https://github.com/ToanTech/DengFOC_Lib">DengFOC</a>, and
     <a href="https://github.com/simplefoc/Arduino-FOC">SimpleFOC</a>.</footer>
 </main>
+<script>
+  function openDemo() {
+    try { sessionStorage.setItem('shear-demo-open', '1'); } catch (e) {}
+    const box = document.getElementById('demo-box');
+    const f = document.createElement('iframe');
+    f.src = 'demo/standalone.html?embed'; f.title = 'SHEAR interactive demo';
+    const fs = document.createElement('button'); fs.id = 'demo-fs'; fs.type = 'button'; fs.textContent = '⛶ Full screen';
+    fs.onclick = () => document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen();
+    document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? '✕ Exit full screen' : '⛶ Full screen'; f.focus(); });
+    box.style.background = '#fff'; box.replaceChildren(f, fs);
+    f.addEventListener('load', () => f.focus());
+  }
+  document.getElementById('demo-go').addEventListener('click', openDemo);
+  // Chrome may discard and reload a background tab: reopen the demo if it was open
+  try { if (sessionStorage.getItem('shear-demo-open')) openDemo(); } catch (e) {}
+</script>
 </body>
 </html>

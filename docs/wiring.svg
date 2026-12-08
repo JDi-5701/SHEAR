@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 640" width="1300" height="640" font-family="Helvetica, Arial, 'Noto Sans', sans-serif">
+  <defs>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4e8c"/><stop offset="1" stop-color="#163a69"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6e8eb"/><stop offset="1" stop-color="#a9aeb5"/></linearGradient>
+    <radialGradient id="stator" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#5a5f66"/><stop offset="1" stop-color="#26292d"/></radialGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3fa0"/><stop offset="1" stop-color="#4b2a75"/></linearGradient>
+    <linearGradient id="pd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7d4f"/><stop offset="1" stop-color="#215a39"/></linearGradient>
+  </defs>
+  <rect width="1300" height="640" fill="#fff"/>
+
+  <!-- ===== MKS DUAL FOC V3.2 Plus ===== -->
+  <rect x="470" y="150" width="380" height="290" rx="10" fill="url(#pcb)" stroke="#0f2747" stroke-width="2"/>
+  <circle cx="488" cy="168" r="6" fill="#0f2747"/><circle cx="832" cy="168" r="6" fill="#0f2747"/><circle cx="488" cy="422" r="6" fill="#0f2747"/><circle cx="832" cy="422" r="6" fill="#0f2747"/>
+  <rect x="600" y="250" width="120" height="96" rx="4" fill="url(#metal)" stroke="#7d838b"/>
+  <text x="660" y="296" text-anchor="middle" font-size="17" font-weight="700" fill="#333">ESP32</text>
+  <text x="660" y="318" text-anchor="middle" font-size="12" fill="#555">WROOM</text>
+  <text x="660" y="384" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">MKS DUAL FOC V3.2 Plus</text>
+  <text x="660" y="406" text-anchor="middle" font-size="13" fill="#c9d8ee">motor channel M1 used · M2 free</text>
+  <!-- M1 motor terminal (top) -->
+  <rect x="505" y="130" width="96" height="34" rx="3" fill="#2a9d55" stroke="#1d6e3b"/>
+  <g fill="#c9ccd1" stroke="#555"><circle cx="521" cy="147" r="7"/><circle cx="553" cy="147" r="7"/><circle cx="585" cy="147" r="7"/></g>
+  <g font-size="12" fill="#fff" text-anchor="middle" font-weight="700"><text x="521" y="185">A</text><text x="553" y="185">B</text><text x="585" y="185">C</text></g>
+  <text x="553" y="204" text-anchor="middle" font-size="13" fill="#fff">M1</text>
+  <!-- DC input terminal (left) -->
+  <rect x="452" y="300" width="34" height="70" rx="3" fill="#2a9d55" stroke="#1d6e3b"/>
+  <g fill="#c9ccd1" stroke="#555"><circle cx="469" cy="318" r="7"/><circle cx="469" cy="352" r="7"/></g>
+  <g font-size="13" fill="#fff" font-weight="700"><text x="494" y="323">+</text><text x="495" y="357">−</text></g>
+  <text x="512" y="341" font-size="13" fill="#fff">DC IN</text>
+  <!-- I2C header (right) -->
+  <rect x="822" y="205" width="40" height="110" rx="3" fill="#111"/>
+  <g fill="#d4af37"><rect x="836" y="214" width="12" height="12"/><rect x="836" y="240" width="12" height="12"/><rect x="836" y="266" width="12" height="12"/><rect x="836" y="292" width="12" height="12"/></g>
+  <g font-size="12" fill="#fff" text-anchor="end"><text x="815" y="225">3V3</text><text x="815" y="251">GND</text><text x="815" y="277">SDA · IO23</text><text x="815" y="303">SCL · IO5</text></g>
+  <text x="790" y="200" font-size="13" fill="#fff" text-anchor="end">I2C (M1 encoder)</text>
+  <!-- USB port (bottom) -->
+  <rect x="640" y="430" width="40" height="22" rx="3" fill="url(#metal)" stroke="#7d838b"/>
+  <text x="632" y="446" text-anchor="end" font-size="13" fill="#fff">USB</text>
+
+  <!-- ===== GBM2804 motor ===== -->
+  <circle cx="230" cy="135" r="78" fill="url(#stator)" stroke="#111" stroke-width="2"/>
+  <circle cx="230" cy="135" r="50" fill="#3b3f45" stroke="#1c1e21"/>
+  <circle cx="230" cy="135" r="17" fill="#9aa0a7" stroke="#555"/>
+  <g fill="#1c1e21"><circle cx="230" cy="100" r="4"/><circle cx="265" cy="135" r="4"/><circle cx="230" cy="170" r="4"/><circle cx="195" cy="135" r="4"/></g>
+  <text x="230" y="240" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a1a">GBM2804 gimbal motor</text>
+  <text x="230" y="262" text-anchor="middle" font-size="14" fill="#666">7 pole pairs · direct drive</text>
+  <!-- phase wires -->
+  <g fill="none" stroke-width="5" stroke-linecap="round">
+    <path d="M300 112 C390 112 440 70 521 70 V140" stroke="#e0b100"/>
+    <path d="M305 128 C395 128 450 86 553 86 V140" stroke="#1f9d55"/>
+    <path d="M305 144 C400 144 460 102 585 102 V140" stroke="#2b6cc4"/>
+  </g>
+
+  <!-- ===== USB-C PD trigger ===== -->
+  <rect x="150" y="300" width="170" height="80" rx="6" fill="url(#pd)" stroke="#173f28" stroke-width="2"/>
+  <rect x="130" y="326" width="26" height="28" rx="6" fill="url(#metal)" stroke="#7d838b"/>
+  <text x="240" y="336" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">USB-C PD trigger</text>
+  <text x="240" y="358" text-anchor="middle" font-size="13" fill="#d7efe0">set to 12 V</text>
+  <text x="235" y="408" text-anchor="middle" font-size="14" fill="#666">from a USB-C PD power adapter</text>
+  <g fill="none" stroke-width="5" stroke-linecap="round">
+    <path d="M320 325 C380 325 400 318 462 318" stroke="#d62828"/>
+    <path d="M320 355 C380 355 400 352 462 352" stroke="#222"/>
+  </g>
+  <g font-size="14" font-weight="700"><text x="380" y="312" fill="#d62828">12 V</text><text x="380" y="378" fill="#222">GND</text></g>
+
+  <!-- ===== AS5600 encoder ===== -->
+  <rect x="1030" y="190" width="150" height="150" rx="8" fill="url(#purple)" stroke="#33204f" stroke-width="2"/>
+  <rect x="1085" y="245" width="40" height="40" rx="3" fill="#151515"/>
+  <circle cx="1105" cy="265" r="3" fill="#888"/>
+  <g fill="#d4af37"><rect x="1036" y="214" width="12" height="12"/><rect x="1036" y="240" width="12" height="12"/><rect x="1036" y="266" width="12" height="12"/><rect x="1036" y="292" width="12" height="12"/></g>
+  <g font-size="11" fill="#fff"><text x="1053" y="225">VCC</text><text x="1053" y="251">GND</text><text x="1053" y="277">SDA</text><text x="1053" y="303">SCL</text></g>
+  <text x="1105" y="370" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a1a">AS5600 encoder</text>
+  <text x="1105" y="392" text-anchor="middle" font-size="14" fill="#666">centred under the rotor magnet</text>
+  <g fill="none" stroke-width="5" stroke-linecap="round">
+    <path d="M848 220 H1042" stroke="#f28c28"/>
+    <path d="M848 246 H1042" stroke="#222"/>
+    <path d="M848 272 H1042" stroke="#2b6cc4"/>
+    <path d="M848 298 H1042" stroke="#8e44ad"/>
+  </g>
+
+  <!-- ===== host PC (flashing only) ===== -->
+  <rect x="590" y="530" width="140" height="80" rx="6" fill="#f1f2f4" stroke="#9aa1aa"/>
+  <text x="660" y="565" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">Host PC</text>
+  <text x="660" y="587" text-anchor="middle" font-size="13" fill="#666">flash firmware once</text>
+  <path d="M660 452 V528" stroke="#555" stroke-width="4" stroke-dasharray="7 5" fill="none"/>
+  <text x="672" y="500" font-size="13" fill="#555">USB cable</text>
+  <text x="760" y="560" font-size="14" fill="#444">at run time the knob talks to the host over Wi-Fi (UDP);</text>
+  <text x="760" y="580" font-size="14" fill="#444">USB is only needed for flashing and the serial monitor</text>
+
+  <!-- ===== notes ===== -->
+  <g font-size="14" fill="#444">
+    <text x="20" y="470" font-weight="700" fill="#1a1a1a">Connections</text>
+    <text x="20" y="494">1  Motor: three phase wires → M1 A/B/C (any order)</text>
+    <text x="20" y="516">2  Power: PD trigger 12 V / GND → DC IN + / −</text>
+    <text x="20" y="538">3  Encoder: VCC, GND, SDA, SCL → I2C 3V3, GND, IO23, IO5</text>
+    <text x="20" y="560">4  Flash over USB, then run without it</text>
+  </g>
+</svg>

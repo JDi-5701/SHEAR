@@ -19,26 +19,26 @@ This repository contains everything needed to build and run the knob:
 | [`hardware/`](hardware) | 3D-printable enclosure (`*.stl`) and [bill of materials](hardware/BOM.md) |
 | [`ros2/`](ros2) | Host-side ROS 2 nodes: SpaceMouse driver, knob UDP bridge, teleoperation interface |
 
-## System overview
+## How it works
 
-```
-SpaceMouse ──direction──┐
-                        ▼
-            ┌────────────────────────┐   UDP   ┌──────────────────┐
-            │  Teleoperation (ROS 2) │◀───────▶│  ESP32 knob (FW) │
-            │  direction + progress  │         │  force rendering │
-            └────────────────────────┘         └──────────────────┘
-                        │
-                        ▼
-                  Robot (Cartesian impedance controller)
-```
+<p align="center"><img src="docs/teleoperation.png" width="720" alt="SHEAR teleoperation"></p>
 
-- The **direction hand** sets the motion direction with the SpaceMouse.
-- The **progression hand** sets the step length with the knob angle and feels
-  the projected contact force as resistive torque.
-- Host and knob exchange 4-byte UDP packets at ~80 Hz.
+The **direction hand** sets the motion direction **d** with the SpaceMouse. The
+**progression hand** turns the knob to set the step length δ and feels the contact
+force projected onto **d** as resistive torque.
+
+<p align="center"><img src="docs/knob_detail.png" width="560" alt="Knob zones"></p>
+
+The knob range is split into a **sensing zone** (feel the contact, robot holds still),
+an **engagement zone** (robot advances, 40 Hz vibration cue), and a **virtual wall**.
+
+## System architecture
+
+<p align="center"><img src="docs/architecture.svg" width="900" alt="SHEAR system architecture"></p>
 
 ## 1. Hardware
+
+<p align="center"><img src="docs/render_cutaway.jpg" width="720" alt="SHEAR haptic knob, section view"></p>
 
 | Component | Part |
 |---|---|
@@ -46,7 +46,7 @@ SpaceMouse ──direction──┐
 | Motor | GBM2804 gimbal BLDC (0.124 Nm peak), direct drive |
 | Encoder | AS5600 12-bit magnetic encoder (I2C) |
 | Power | USB-C PD trigger board, 12 V |
-| Enclosure | 3D-printed PLA, `hardware/SHEAR_haptic_knob_case.stl` + `SHEAR_haptic_knob_bottom.stl` |
+| Enclosure | 3D-printed PLA, `hardware/SHEAR_haptic_knob_case.stl` + `SHEAR_haptic_knob_bottom.stl` (units: mm) |
 
 Full list with prices: [`hardware/BOM.md`](hardware/BOM.md) (~$50 total).
 
@@ -94,25 +94,22 @@ Built with [PlatformIO](https://platformio.org/) (ESP32 Arduino core) and
 | `SHEAR_haptic_knob_udp_driver.py` | `knob_interface` | UDP bridge to the knob (`/knob_state` in, `/knob_force_command` out) |
 | `SHEAR_teleoperation_interface.py` | `fri_real_control` | Composes direction + progression into TCP pose commands |
 
-```
-SpaceMouse (HID)
-      │
-      ▼  /spacemouse/raw_command (Twist)
-┌─────────────────────┐      /knob_state (Int32)      ┌──────────────────┐
-│  fri_real_control   │◀──────────────────────────────│  knob_interface  │
-│                     │──────────────────────────────▶│                  │
-└─────────────────────┘  /knob_force_command (Float64) └──────────────────┘
-      │  ▲                                                   │  ▲
-      │  │ /world/tcp_pose (PoseStamped)                     │  │ UDP :5000/:5001
-      │  │ /world/ft_data (WrenchStamped)                    ▼  │
-      ▼                                                  ESP32 haptic knob
-  /world/tcp_command (PoseStamped)  →  robot controller
-```
+| Topic | Type | Publisher | Subscriber |
+|---|---|---|---|
+| `/spacemouse/raw_command` | `geometry_msgs/Twist` | `spacemouse_node` | `fri_real_control` |
+| `/spacemouse/buttons` | `std_msgs/Int8MultiArray` | `spacemouse_node` | — |
+| `/knob_state` | `std_msgs/Int32` | `knob_interface` | `fri_real_control` |
+| `/knob_force_command` | `std_msgs/Float64` | `fri_real_control` | `knob_interface` |
+| `/world/tcp_pose` | `geometry_msgs/PoseStamped` | robot (external) | `fri_real_control` |
+| `/world/ft_data` | `geometry_msgs/WrenchStamped` | F/T sensor (external) | `fri_real_control` |
+| `/world/tcp_command` | `geometry_msgs/PoseStamped` | `fri_real_control` | robot controller (external) |
+| `/reset_kuka` | `std_msgs/Bool` | user / script | `fri_real_control` |
+| `/human_action` | `geometry_msgs/Twist` | `fri_real_control` | logging |
+| `/world/haptic_visualization` | `visualization_msgs/MarkerArray` | `fri_real_control` | RViz |
 
-`fri_real_control` also subscribes to `/reset_kuka` and publishes `/human_action`
-and `/world/haptic_visualization`; `spacemouse_node` also publishes
-`/spacemouse/buttons`. The robot driver, force-torque sensor publisher, and TCP
-pose source are external and must provide the topics above.
+
+The robot driver, F/T sensor publisher, and TCP pose source are external and must
+provide the topics marked *external*.
 
 **Dependencies:** ROS 2 (rclpy), numpy, scipy, [pyspacemouse](https://pypi.org/project/pyspacemouse/).
 
