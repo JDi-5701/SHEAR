@@ -3,7 +3,7 @@
 **Junsheng Ding, Yaoshi Luo, Yanbing Liu, Weihang Li, Benjamin Busam, Michael Beetz**
 *IEEE Robotics and Automation Letters (RA-L), 2026 · presented at ICRA 2027*
 
-[Project page](https://jdi-5701.github.io/SHEAR) · Paper (arXiv: coming soon) · [Video](https://jdi-5701.github.io/SHEAR/#video)
+[Project page](https://jdi-5701.github.io/SHEAR) · [Paper (arXiv)](https://arxiv.org/abs/2612.16675) · [Video](https://jdi-5701.github.io/SHEAR/#video)
 
 SHEAR is a compressive force-rendering mechanism that extends SpaceMouse-based
 demonstration collection with a low-cost (~$50) 1-DOF haptic knob. The contact
